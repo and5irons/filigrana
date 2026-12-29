@@ -1,0 +1,56 @@
+---
+import { sito } from '../sito';
+const { titolo, sommario, foto = 'anteprima.jpg' } = Astro.props;
+---
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{titolo ?? sito.nome}</title>
+<meta name="description" content={sommario ?? sito.frase}>
+<meta property="og:title" content={titolo ?? sito.nome}>
+<meta property="og:description" content={sommario ?? sito.frase}>
+<meta property="og:type" content={titolo ? 'article' : 'website'}>
+<meta property="og:image" content={new URL(`foto/${foto}`, sito.url)}>
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="alternate" type="application/rss+xml" title={sito.nome} href="rss.xml">
+<style is:inline>
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2);font-weight:400 900;font-display:swap}
+@font-face{font-family:Nunito;src:url(fonts/nunito.woff2);font-weight:200 1000;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fdfbf6,#1d1c1a);--ink:light-dark(#2c2a27,#f3eee4);--soft:light-dark(#6a655c,#b9b2a4);--riga:light-dark(#e6dfd1,#3b3833);--blu:light-dark(#8f5a0f,#e8b667);--tenue:light-dark(#f6e8cb,#4a3a1f);--barra:light-dark(#d8cfbd,#5e574a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2{font-family:Gabarito,Arial,sans-serif;font-weight:600;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--blu);outline-offset:4px}
+.w{max-width:1120px;margin:auto;padding-inline:24px}
+.cima{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;justify-content:space-between;padding-block:12px;}
+.cima a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.cima a:hover{text-decoration:underline}
+.cima .nome{gap:10px;font:600 25px Gabarito,Arial,sans-serif;letter-spacing:-.01em}
+.cima span{display:flex;gap:24px;font-size:15px}
+.soft,.nota{color:var(--soft)}
+figure{margin:0}figcaption{font-weight:600;line-height:1.35;margin-bottom:16px}
+figure svg{display:block;width:100%;height:auto;font:14px Nunito,Arial,sans-serif}
+.area{fill:var(--tenue)}.tratto{fill:none;stroke:var(--blu);stroke-width:2.5;stroke-linejoin:round}.asse{stroke:var(--barra)}
+.punto{fill:var(--bg);stroke:var(--blu);stroke-width:2}.punto.forte{fill:var(--blu)}
+.val{fill:var(--ink);font-weight:600}.anno{fill:var(--soft)}
+.b{margin-bottom:14px}.b div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.b b{font-weight:600;font-variant-numeric:tabular-nums}
+.b i{display:block;height:16px;border-radius:4px;background:var(--barra);margin-top:4px}.b.forte i{background:light-dark(#c98a2b,#e8b667)}
+.nota{font-size:14px;line-height:1.45;margin:12px 0 0}
+footer.w{margin-top:72px}@media(max-width:760px){figure svg{font-size:19px}}footer div{display:flex;align-items:center;gap:18px;border-top:1px solid var(--riga);padding-block:24px 40px;font-size:15px;color:var(--soft)}
+footer p{margin:0}.af{flex:none;width:52px;height:41px;background:var(--ink);-webkit-mask:url(af.webp) center/contain no-repeat;mask:url(af.webp) center/contain no-repeat}
+</style>
+</head>
+<body>
+<nav class="w"><div class="cima"><a class="nome" href="index.html"><img src="favicon.svg" alt="" width="30" height="30">{sito.nome}</a><span><a href="indice.html">Indice</a><a href="regole.html">Le regole</a><a href="rss.xml">RSS</a></span></div></nav>
+<slot />
+<footer class="w"><div>
+  <span class="af" role="img" aria-label="AF"></span>
+  <p><a href={sito.repo}>Codice e testi sono aperti, su GitHub.</a>{sito.contatto && <><br>Hai trovato un numero sbagliato? Scrivimi a <a href={`mailto:${sito.contatto}`}>{sito.contatto}</a> con la fonte.</>}</p>
+</div></footer>
+</body>
+</html>

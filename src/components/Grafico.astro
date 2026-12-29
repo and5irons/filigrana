@@ -1,0 +1,29 @@
+---
+const { grafico: g } = Astro.props;
+const max = Math.max(...g.barre.map((b) => b.valore));
+// Linea: l'asse x è l'anno, l'asse y parte da zero.
+const W = 440, H = 270, sx = 30, dx = 410, su = 44, giu = 232;
+const anni = g.barre.map((b) => Number(b.nome));
+const da = Math.min(...anni), a = Math.max(...anni);
+const punti = g.barre.map((b) => ({ ...b, x: sx + ((Number(b.nome) - da) / (a - da)) * (dx - sx), y: giu - (b.valore / max) * (giu - su) }));
+const linea = punti.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join('');
+const scritti = punti.filter((p, i) => i === 0 || i === punti.length - 1 || p.forte);
+---
+<figure>
+  <figcaption>{g.titolo}</figcaption>
+  {g.tipo === 'linea' ? (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={g.barre.map((b) => `${b.nome}: ${b.testo}`).join(', ')}>
+      <path class="area" d={`${linea}L${dx},${giu}L${sx},${giu}Z`} />
+      <path class="tratto" d={linea} />
+      <path class="asse" d={`M${sx},${giu}H${dx}`} />
+      {punti.map((p) => <circle class:list={['punto', { forte: p.forte }]} cx={p.x} cy={p.y} r={p.forte ? 6 : 3.5}><title>{p.nome}: {p.testo}</title></circle>)}
+      {scritti.map((p) => <><text class="val" x={p.x === sx ? 4 : p.x === dx ? W - 4 : p.x} y={p.x === dx && punti[punti.length - 2].y < p.y - 20 ? p.y + 26 : p.y - 14} text-anchor={p.x === sx ? 'start' : p.x === dx ? 'end' : 'middle'}>{p.testo}</text><text class="anno" x={p.x} y={giu + 22} text-anchor="middle">{p.nome}</text></>)}
+    </svg>
+  ) : g.barre.map((b) => (
+    <div class:list={['b', { forte: b.forte }]}>
+      <div><span>{b.nome}</span><b>{b.testo}</b></div>
+      <i style={`width:${(b.valore / max) * 100}%`}></i>
+    </div>
+  ))}
+  <p class="nota">{g.nota}</p>
+</figure>

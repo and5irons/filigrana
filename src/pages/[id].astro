@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Grafico from '../components/Grafico.astro';
+import Vita from '../components/Vita.astro';
+export async function getStaticPaths() {
+  const articoli = (await getCollection('articoli')).sort((a, b) => a.data.ordine - b.data.ordine);
+  return articoli.map((articolo, i) => ({ params: { id: articolo.id }, props: { articolo, dopo: articoli[(i + 1) % articoli.length] } }));
+}
+const { articolo, dopo } = Astro.props;
+const d = articolo.data;
+// Ogni riga [[grafico]] del testo diventa il prossimo grafico della lista, [[vita]] il grafico da modificare.
+let usati = 0;
+const pezzi = articolo.rendered!.html.split(/<p>\[\[(grafico|vita)\]\]<\/p>/).map((testo, i) =>
+  i % 2 === 0 ? { testo } : testo === 'vita' ? { vita: true } : { grafico: d.grafici[usati++] });
+if (usati !== d.grafici.length) throw new Error(`${articolo.id}: ${d.grafici.length} grafici, ma ${usati} posti nel testo`);
+const giorno = d.data.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+<Base titolo={d.titolo} sommario={d.sommario} foto={d.foto}>
+<style is:inline>
+.foto{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;border-radius:14px}
+.tema{display:block;color:var(--blu);font-weight:600;margin-bottom:8px}
+article{max-width:680px;margin:auto;padding:36px 24px 0}
+article h1{font-size:clamp(36px,6vw,54px);line-height:1.05}
+.sotto{font-size:20px;line-height:1.45;color:var(--soft);margin:16px 0 0}
+time{display:block;font-size:15px;color:var(--soft);margin-top:14px}
+article figure{border-block:1px solid var(--riga);padding-block:24px;margin-block:36px}
+.testo{font-size:19px;line-height:1.65}.testo>p{margin:0 0 1.1em}.testo a{color:var(--blu)}
+.fonti{border-top:1px solid var(--ink);margin-top:44px;padding-top:22px;font-size:15px}
+.fonti h2{font-size:24px}.fonti ul{padding-left:1.1em;margin:12px 0 26px}.fonti li{margin-bottom:8px}
+.dopo{border-top:1px solid var(--riga);padding-top:20px}.dopo a{font:600 27px/1.15 Gabarito,Arial,sans-serif;display:block;margin-top:4px}
+@media(max-width:640px){.w:has(.foto){padding:0}.foto{aspect-ratio:16/9;border-radius:0}article{padding-top:32px}.testo{font-size:18px}}
+</style>
+<div class="w"><img class="foto" src={`foto/${d.foto}`} alt={d.alt} width="1376" height="768" /></div>
+<article>
+  <span class="tema">{d.tema}</span>
+  <h1>{d.titolo}</h1>
+  <p class="sotto">{d.sommario}</p>
+  <time datetime={d.data.toISOString().slice(0, 10)}>{giorno}</time>
+  <Grafico grafico={d.grafico} />
+  <div class="testo">{pezzi.map((p) => p.vita ? <Vita /> : p.grafico ? <Grafico grafico={p.grafico} /> : <Fragment set:html={p.testo} />)}</div>
+  <section class="fonti">
+    <h2>Da dove vengono i numeri</h2>
+    <ul>{d.fonti.map((f) => <li><a href={f.url}>{f.nome}</a>: {f.dato}.</li>)}</ul>
+    {d.note.length > 0 && <><h2>Dove andarci piano</h2><ul>{d.note.map((n) => <li>{n}</li>)}</ul></>}
+  </section>
+  <div class="dopo"><span class="soft">Da leggere dopo</span><a href={`${dopo.id}.html`}>{dopo.data.titolo}</a></div>
+</article>
+</Base>

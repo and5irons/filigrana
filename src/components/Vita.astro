@@ -1,0 +1,64 @@
+---
+import { disegna, euro } from './vita.js';
+import codice from './vita.js?raw';
+const inizio = { parte: 24, quanti: 10, torna: true, stipendio: 27649, sanita: false, totale: false };
+const d = disegna(inizio, 632);
+// Senza JavaScript resta il grafico di partenza, i comandi compaiono solo se funzionano.
+const pagina = `(()=>{${codice.replace(/^export /gm, '')}
+const f=document.querySelector('.vita'),q=(c)=>f.querySelector(c),svg=q('svg'),letto=q('.letto'),invito=letto.textContent;let d;
+f.classList.add('viva');
+const stato=()=>({parte:+q('[name=parte]').value,quanti:+q('[name=quanti]').value,torna:!q('[name=mai]').checked,stipendio:+q('[name=stipendio]').value,sanita:q('[name=sanita]').checked,totale:q('[name=vista]:checked').value==='totale'});
+const rifai=()=>{const s=stato(),W=Math.max(300,svg.clientWidth);d=disegna(s,W);svg.setAttribute('viewBox','0 0 '+W+' '+d.H);svg.innerHTML=d.svg;
+q('.o-parte').textContent=s.parte+' anni';q('.o-quanti').textContent=s.torna?(s.quanti===1?'1 anno':s.quanti+' anni'):'non torna';q('.o-stipendio').textContent=euro(s.stipendio);
+q('[name=quanti]').disabled=!s.torna;q('.manca').textContent=euro(d.manca);const p=(n)=>n?n+' anni':'mai';q('.p-resta').textContent=p(d.pariResta);q('.p-parte').textContent=p(d.pariParte);letto.textContent=invito};
+const segno=(n)=>(n>0?'+':'')+euro(n);
+const leggi=(e)=>{const r=svg.getBoundingClientRect(),X=(e.clientX-r.left)*(svg.viewBox.baseVal.width/r.width),i=Math.min(FINE-1,Math.max(0,Math.floor((X-d.sx)/(d.dx-d.sx)*FINE))),c=d.sx+(i+.5)/FINE*(d.dx-d.sx);
+q('.mira').setAttribute('d','M'+c+','+d.su+'V'+d.giu);letto.textContent='A '+i+' anni: chi resta '+segno(d.a[i])+', chi parte '+segno(d.b[i])+'.'};
+f.addEventListener('input',rifai);svg.addEventListener('pointermove',leggi);svg.addEventListener('pointerdown',leggi);svg.addEventListener('pointerleave',()=>{q('.mira').setAttribute('d','');letto.textContent=invito});
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;rifai()}});rifai();})()`;
+---
+<figure class="vita">
+<style is:inline>
+.vita .cifra{fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}.vita.viva svg{height:320px}
+.vita svg{font-size:14px;touch-action:pan-y;overflow:visible}
+.vita .griglia{stroke:var(--riga)}.vita .zero{stroke:var(--ink);stroke-width:1.5}
+.vita .fuori{fill:var(--riga);opacity:.55}.vita .area{opacity:.75}
+.vita .resta{fill:none;stroke:var(--soft);stroke-width:2;stroke-dasharray:5 4}.vita .mira{stroke:var(--ink);stroke-width:1}
+.vita .legenda{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15px;margin-bottom:8px}
+.vita .legenda i{display:inline-block;width:24px;margin-right:8px;vertical-align:middle;border-top:3px solid var(--blu)}.vita .legenda .r{border-top:2px dashed var(--soft)}
+.vita .letto{font-size:15px;line-height:1.45;min-height:2.9em;margin:10px 0 0;font-variant-numeric:tabular-nums}
+.vita dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 0}
+.vita dt{font-size:14px;line-height:1.35;color:var(--soft)}.vita dd{margin:2px 0 0;font:600 23px/1.2 Gabarito,Arial,sans-serif}.vita dl div{display:flex;flex-direction:column;justify-content:space-between}
+.vita form{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 22px;margin-top:22px;font-size:15px;line-height:1.4}.vita.viva form{display:grid}
+.vita:not(.viva) .letto{display:none}
+.vita label span{display:flex;justify-content:space-between;gap:8px}.vita output{font-weight:600;white-space:nowrap}
+.vita input{accent-color:light-dark(#8f5a0f,#e8b667)}.vita input[type=range]{width:100%;height:32px;margin:0}
+.vita .scelte+.scelte{margin-top:-12px}.vita .scelte{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 24px}.vita .scelte label{display:inline-flex;align-items:center;gap:8px;min-height:40px}.vita .scelte input{width:18px;height:18px;margin:0}
+.vita fieldset{display:contents}
+@media(max-width:560px){.vita form{grid-template-columns:minmax(0,1fr);gap:8px}.vita dd{font-size:20px}.vita dt{font-size:13px}}
+</style>
+  <figcaption>Una vita con lo Stato, tra chi resta e chi parte</figcaption>
+  <div class="legenda"><span><i></i>Chi parte</span><span><i class="r"></i>Chi resta</span></div>
+  <svg viewBox={`0 0 632 ${d.H}`} role="img" aria-label="Da 3 a 23 anni lo Stato spende per scuola e università, dai 24 chi lavora in Italia versa contributi. Chi parte negli anni all'estero sta a zero." set:html={d.svg}></svg>
+  <p class="letto">Sotto lo zero è quello che lo Stato spende, sopra quello che riceve. Tocca il grafico per leggere un'età.</p>
+  <dl aria-live="polite">
+    <div><dt>Contributi che non arrivano</dt><dd class="manca">{euro(d.manca)}</dd></div>
+    <div><dt>Chi resta va in pari a</dt><dd class="p-resta">{d.pariResta} anni</dd></div>
+    <div><dt>Chi parte va in pari a</dt><dd class="p-parte">{d.pariParte} anni</dd></div>
+  </dl>
+  <form autocomplete="off">
+    <label><span>Parte a <output class="o-parte">24 anni</output></span><input type="range" name="parte" min="24" max="50" value="24" /></label>
+    <label><span>Sta fuori <output class="o-quanti">10 anni</output></span><input type="range" name="quanti" min="1" max="30" value="10" /></label>
+    <label><span>Stipendio lordo <output class="o-stipendio">27.649 €</output></span><input type="range" name="stipendio" min="15649" max="60649" step="1000" value="27649" /></label>
+    <div class="scelte">
+      <label><input type="checkbox" name="mai" />Non torna più</label>
+      <label><input type="checkbox" name="sanita" />Conta anche la sanità</label>
+    </div>
+    <div class="scelte" role="radiogroup" aria-label="Come leggere il grafico">
+      <label><input type="radio" name="vista" value="anno" checked />Anno per anno</label>
+      <label><input type="radio" name="vista" value="totale" />Totale che si accumula</label>
+    </div>
+  </form>
+  <p class="nota">Conto mio e semplificato: scuola dai 3 anni, laurea a 23, lavoro dai 24 ai 67, contributi al 33% dello stipendio. La sanità è la spesa media di tutti, 2.400 euro l'anno. Mancano le tasse, che pure si pagano dove si lavora.</p>
+  <script is:inline set:html={pagina}></script>
+</figure>
